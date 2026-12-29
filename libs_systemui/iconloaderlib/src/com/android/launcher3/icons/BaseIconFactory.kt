@@ -34,6 +34,7 @@ import androidx.annotation.ColorInt
 import androidx.annotation.IntDef
 import androidx.annotation.NonNull
 import androidx.core.graphics.drawable.toDrawable
+import com.android.launcher3.Flags
 import com.android.launcher3.icons.BitmapInfo.Extender
 import com.android.launcher3.icons.ColorExtractor.findDominantColorByHue
 import com.android.launcher3.icons.GraphicsUtils.generateIconShape
@@ -258,18 +259,29 @@ constructor(
         if (icon is Extender) {
             info = icon.getUpdatedBitmapInfo(info, this)
         } else if (IconProvider.ATLEAST_T && themeController != null) {
+            val adaptiveForTheme =
+                if (tempIcon is AdaptiveIconDrawable) {
+                    tempIcon
+                } else if (Flags.forceMonochromeAppIcons()) {
+                    var inset = AdaptiveIconDrawable.getExtraInsetFraction()
+                    inset /= (1 + 2 * inset)
+                    AdaptiveIconDrawable(null, InsetDrawable(tempIcon, inset, inset, inset, inset))
+                } else {
+                    null
+                }
             info =
                 info.copy(
                     themedBitmap =
-                        if (tempIcon is AdaptiveIconDrawable)
+                        if (adaptiveForTheme != null)
                             themeController!!.createThemedBitmap(
-                                tempIcon,
+                                adaptiveForTheme,
                                 info,
                                 this,
                                 options.sourceHint,
                             )
                         else ThemedBitmap.NOT_SUPPORTED
                 )
+            icon.bounds = oldBounds
         } else if (extendibleThemeManager()) {
             info = info.copy(themedBitmap = ThemedBitmap.NOT_SUPPORTED)
         }

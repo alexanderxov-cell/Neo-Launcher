@@ -303,7 +303,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             setCompoundDrawablePadding(
                     mDeviceProfile.getAllAppsProfile().getIconDrawablePaddingPx());
             defaultIconSize = mDeviceProfile.getAllAppsProfile().getIconSizePx();
-            mThemeAllAppsIcons = prefs.getProfileThemedIcons().getValue();
+            mThemeAllAppsIcons = ThemeManager.INSTANCE.get(context).isIconThemeEnabled();
             mShouldShowLabel = !prefs.getDrawerHideLabels().getValue();
         } else if (mDisplay == DISPLAY_FOLDER) {
             setTextSize(TypedValue.COMPLEX_UNIT_PX,
@@ -622,7 +622,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 || mDisplay == DISPLAY_DRAWER_FOLDER
                 || mDisplay == DISPLAY_TASKBAR || (mThemeAllAppsIcons
                 && (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW)))
-                && prefs.getProfileThemedIcons().getValue();
+                && ThemeManager.INSTANCE.get(getContext()).isIconThemeEnabled();
     }
 
     /**
