@@ -31,13 +31,28 @@ jobs:
       - name: Save name of our Artifact
         id: set-result-artifact
         run: |
+          ls -lh build/outputs/apk/aospOmega/debug/
           ARTIFACT_PATHNAME_APK=$(ls build/outputs/apk/aospOmega/debug/*.apk | head -n 1)
-          ARTIFACT_NAME_APK=$(basename $ARTIFACT_PATHNAME_APK)
+          test -f "$ARTIFACT_PATHNAME_APK"
+          ARTIFACT_NAME_APK=$(basename "$ARTIFACT_PATHNAME_APK")
           echo "ARTIFACT_NAME_APK is ${ARTIFACT_NAME_APK}"
-          echo "artifact_pathname_apk=${ARTIFACT_PATHNAME_APK}" >> $GITHUB_OUTPUT
-          echo "artifact_name_apk=${ARTIFACT_NAME_APK}" >> $GITHUB_OUTPUT
+          echo "artifact_pathname_apk=${ARTIFACT_PATHNAME_APK}" >> "$GITHUB_OUTPUT"
+          echo "artifact_name_apk=${ARTIFACT_NAME_APK}" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v6
+      - name: Upload debug APK artifact
+        id: upload-apk
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.set-result-artifact.outputs.artifact_name_apk }}
           path: ${{ steps.set-result-artifact.outputs.artifact_pathname_apk }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Verify uploaded artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.upload-apk.outputs.artifact-id }}
+        run: |
+          echo "artifact-id=${ARTIFACT_ID}"
+          gh api "repos/${{ github.repository }}/actions/artifacts/${ARTIFACT_ID}" || true
+          gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '{total_count, artifacts: [.artifacts[] | {id, name, size_in_bytes, expired, expires_at}]}' || true
